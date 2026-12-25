@@ -23,6 +23,12 @@ This project and everyone participating in it is governed by the [Code of Conduc
 #### Code
 
 * Try to write your code following the style in the repo already.
+* Lint and format with [ruff](https://docs.astral.sh/ruff/) before opening a pull request. CI checks both:
+
+```
+uvx ruff@0.17.8 check --fix
+uvx ruff@0.17.8 format
+```
 
 #### Issues
 
