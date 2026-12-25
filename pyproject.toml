@@ -1,0 +1,47 @@
+[build-system]
+requires = ["uv_build>=0.11.6,<0.15"]
+build-backend = "uv_build"
+
+[project]
+name = "stronghold"
+version = "1.5"
+description = "Securely configure your Mac from the terminal."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "alichtman", email = "aaronlichtman@gmail.com" }]
+requires-python = ">=3.8"
+keywords = ["fortify", "stronghold", "system", "configuration", "security", "firewall", "hardening", "secure"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: System Administrators",
+    "Topic :: Security",
+    "Topic :: System :: Installation/Setup",
+    "Topic :: System :: Logging",
+    "Topic :: System :: Monitoring",
+    "Topic :: System :: Networking",
+    "Topic :: System :: Networking :: Firewalls",
+    "Topic :: System :: Operating System",
+    "Topic :: Utilities",
+    "Operating System :: MacOS",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "click>=6.7",
+    "colorama>=0.3.9",
+    "inquirer>=2.2.0",
+]
+
+[project.scripts]
+stronghold = "stronghold.cli:cli"
+
+[project.urls]
+Homepage = "https://github.com/alichtman/stronghold"
+"Bug Reports" = "https://github.com/alichtman/stronghold/issues"
+Donations = "https://www.patreon.com/alichtman"
+
+[tool.uv.build-backend]
+module-root = ""

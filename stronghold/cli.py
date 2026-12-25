@@ -4,6 +4,7 @@
 # Built-in modules
 import sys
 import subprocess as sp
+from importlib.metadata import version
 from time import sleep
 from shutil import get_terminal_size
 
@@ -476,7 +477,7 @@ def cli(lockdown, v):
 
 	# Print author and version information and exit
 	if v:
-		print('stronghold v{0} by {1} -> Github: {2}'.format(Constants.VERSION,
+		print('stronghold v{0} by {1} -> Github: {2}'.format(version(Constants.PROJECT_NAME),
 		                                                     Constants.AUTHOR_FULL_NAME,
 		                                                     Constants.AUTHOR_GITHUB,))
 		sys.exit()
