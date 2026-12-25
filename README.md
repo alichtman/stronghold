@@ -29,11 +29,12 @@ Options:
 **Installation Options**
 ---
 
-1. Install with [`pip`](https://pypi.org/project/stronghold/)
-    + `$ pip install stronghold`
-    + `$ stronghold`
+1. Run without installing, using [`uvx`](https://docs.astral.sh/uv/)
+    + `$ uvx stronghold`
 
-2. Download the `stronghold` binary from Releases tab.
+2. Install with [`pipx`](https://pipx.pypa.io/)
+    + `$ pipx install stronghold`
+    + `$ stronghold`
 
 
 **Configuration Options**
