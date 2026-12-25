@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "stronghold"
-version = "1.5"
+version = "2.0"
 description = "Securely configure your Mac from the terminal."
 readme = "README.md"
 license = "MIT"
