@@ -1,6 +1,10 @@
 name: Apply settings on macOS
 # Applies Stronghold's settings for real on disposable GitHub-hosted Macs.
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -11,13 +15,18 @@ jobs:
         # GitHub retires its macOS 14 machines on November 2, 2026. xcode-27 is its macOS 27 image.
         os: [macos-15, macos-26, xcode-27]
         mode: [lockdown, interactive]
+        # One Python version per macOS version, to test both without more jobs.
+        include:
+          - {os: macos-15, python: '3.13'}
+          - {os: macos-26, python: '3.15'}
+          - {os: xcode-27, python: '3.15'}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python }}
       - run: pip install . pexpect
       - run: for d in LanguageModeling Spelling Suggestions; do mkdir -p ~/Library/$d && touch ~/Library/$d/stronghold-test; done
       - run: sudo softwareupdate --schedule off  # So Stronghold has update checks to turn on.
