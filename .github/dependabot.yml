@@ -1,11 +1,10 @@
-# Updates the actions in .github/workflows twice a month, in one pull request.
+# Updates the actions in .github/workflows once a month, in one pull request.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: cron
-      cronjob: '0 9 1,15 * *'  # 09:00 UTC on the 1st and 15th
+      interval: monthly
     groups:
       github-actions:
         patterns: ['*']
