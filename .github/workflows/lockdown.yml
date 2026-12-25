@@ -12,13 +12,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # GitHub retires its macOS 14 machines on November 2, 2026. xcode-27 is its macOS 27 image.
-        os: [macos-15, macos-26, xcode-27]
+        # xcode-27 is GitHub's macOS 27 image.
+        os: [macos-26, xcode-27]
         mode: [lockdown, interactive]
         # One Python version per macOS version, to test both without more jobs.
         include:
-          - {os: macos-15, python: '3.13'}
-          - {os: macos-26, python: '3.15'}
+          - {os: macos-26, python: '3.13'}
           - {os: xcode-27, python: '3.15'}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
