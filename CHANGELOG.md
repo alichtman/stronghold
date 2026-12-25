@@ -1,13 +1,25 @@
 # Change Log
 
-## [Unreleased](https://github.com/alichtman/stronghold/tree/HEAD)
+## [v2.0](https://github.com/alichtman/stronghold/releases/tag/v2.0) (2026-12-25)
 
-[Full Changelog](https://github.com/alichtman/stronghold/compare/v1.5...HEAD)
+### What's Changed
+* Remove reference to stronghold-script by @punkeel in https://github.com/alichtman/stronghold/pull/57
+* Added options to disable sshd and httpd if not needed by @royari in https://github.com/alichtman/stronghold/pull/60
+* Left Padding Fix For Original Logo by @zlichtman in https://github.com/alichtman/stronghold/pull/73
+* Fix identity comparison with string literal in prompt_yes_no by @Qrytics in https://github.com/alichtman/stronghold/pull/76
+* Make Stronghold work on macOS 14 and later by @zlichtman in https://github.com/alichtman/stronghold/pull/77
+* Add a release workflow and build with uv by @alichtman in https://github.com/alichtman/stronghold/pull/78
+* Test on Python 3.13 and 3.15, once per change by @alichtman in https://github.com/alichtman/stronghold/pull/80
+* Lint and format with ruff by @alichtman in https://github.com/alichtman/stronghold/pull/81
+* Split up cli.py by @alichtman in https://github.com/alichtman/stronghold/pull/83
 
-**Closed issues:**
+### New Contributors
+* @punkeel made their first contribution in https://github.com/alichtman/stronghold/pull/57
+* @royari made their first contribution in https://github.com/alichtman/stronghold/pull/60
+* @zlichtman made their first contribution in https://github.com/alichtman/stronghold/pull/73
+* @Qrytics made their first contribution in https://github.com/alichtman/stronghold/pull/76
 
-- Error [\#52](https://github.com/alichtman/stronghold/issues/52)
-- Stronghold using system version of python instead of brew version. [\#50](https://github.com/alichtman/stronghold/issues/50)
+**Full Changelog**: https://github.com/alichtman/stronghold/compare/v1.5...v2.0
 
 ## [v1.5](https://github.com/alichtman/stronghold/tree/v1.5) (2018-05-30)
 [Full Changelog](https://github.com/alichtman/stronghold/compare/v1.4...v1.5)
