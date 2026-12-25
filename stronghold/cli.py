@@ -2,11 +2,11 @@
 # @author Aaron Lichtman
 
 # Built-in modules
-import sys
 import subprocess as sp
+import sys
 from importlib.metadata import version
-from time import sleep
 from shutil import get_terminal_size
+from time import sleep
 
 # 3rd party modules
 import click
@@ -25,20 +25,24 @@ def prompt_yes_no(top_line="", bottom_line=""):
 
 	# One liner. Only bottom_line should be printed + stylized
 	if top_line == "":
-		questions = [inquirer.List('choice',
-		                           message=Fore.GREEN + Style.BRIGHT + bottom_line + Fore.YELLOW,
-		                           choices=[' Yes', ' No'],
-		                           ),
-		             ]
+		questions = [
+			inquirer.List(
+				"choice",
+				message=Fore.GREEN + Style.BRIGHT + bottom_line + Fore.YELLOW,
+				choices=[" Yes", " No"],
+			),
+		]
 
 	# else top_line is not ""
 	else:
 		print(Fore.GREEN + Style.BRIGHT + " " + top_line)
-		questions = [inquirer.List('choice',
-		                           message=Fore.GREEN + bottom_line + Fore.YELLOW,
-		                           choices=[' Yes', ' No'],
-		                           ),
-		             ]
+		questions = [
+			inquirer.List(
+				"choice",
+				message=Fore.GREEN + bottom_line + Fore.YELLOW,
+				choices=[" Yes", " No"],
+			),
+		]
 
 	answers = inquirer.prompt(questions)
 
@@ -46,7 +50,7 @@ def prompt_yes_no(top_line="", bottom_line=""):
 	if answers is None:
 		sys.exit(1)
 
-	return answers.get('choice').strip() == 'Yes'
+	return answers.get("choice").strip() == "Yes"
 
 
 def print_section_header(title, COLOR):
@@ -70,14 +74,14 @@ def print_abort(config_type):
 
 def disable_service(label):
 	"""Stops a launchd system service and keeps it from starting again."""
-	sp.run(['sudo', 'launchctl', 'disable', 'system/' + label], stdout=sp.PIPE)
+	sp.run(["sudo", "launchctl", "disable", "system/" + label], stdout=sp.PIPE)
 	# bootout reports an error when the service was not running; that is fine.
-	sp.run(['sudo', 'launchctl', 'bootout', 'system/' + label], stdout=sp.PIPE, stderr=sp.PIPE)
+	sp.run(["sudo", "launchctl", "bootout", "system/" + label], capture_output=True)
 
 
 def macos_version():
 	"""Returns the major macOS version, such as 15."""
-	return int(sp.run(['sw_vers', '-productVersion'], stdout=sp.PIPE, text=True).stdout.split('.')[0])
+	return int(sp.run(["sw_vers", "-productVersion"], stdout=sp.PIPE, text=True).stdout.split(".")[0])
 
 
 ###
@@ -89,122 +93,164 @@ not_applied = []
 
 
 def enable_firewall():
-	sp.run(['sudo', '/usr/libexec/ApplicationFirewall/socketfilterfw', '--setglobalstate', 'on'], stdout=sp.PIPE)
+	sp.run(["sudo", "/usr/libexec/ApplicationFirewall/socketfilterfw", "--setglobalstate", "on"], stdout=sp.PIPE)
 
 
 def enable_firewall_logging():
 	# macOS 15 removed this switch, so there is nothing to turn on there.
 	if macos_version() < 15:
-		sp.run(['sudo', '/usr/libexec/ApplicationFirewall/socketfilterfw', '--setloggingmode', 'on'], stdout=sp.PIPE)
+		sp.run(["sudo", "/usr/libexec/ApplicationFirewall/socketfilterfw", "--setloggingmode", "on"], stdout=sp.PIPE)
 
 
 def enable_stealth_mode():
-	sp.run(['sudo', '/usr/libexec/ApplicationFirewall/socketfilterfw', '--setstealthmode', 'on'], stdout=sp.PIPE)
+	sp.run(["sudo", "/usr/libexec/ApplicationFirewall/socketfilterfw", "--setstealthmode", "on"], stdout=sp.PIPE)
 
 
 def reload_firewall():
-	sp.run(['sudo', 'pkill', '-HUP', 'socketfilterfw'], stdout=sp.PIPE)
+	sp.run(["sudo", "pkill", "-HUP", "socketfilterfw"], stdout=sp.PIPE)
 
 
 def enable_gatekeeper():
-	sp.run(['sudo', 'spctl', '--global-enable'], stdout=sp.PIPE)
+	sp.run(["sudo", "spctl", "--global-enable"], stdout=sp.PIPE)
 	# macOS 15 removed rule labels. There, turning Gatekeeper on also allows Developer ID apps.
 	if macos_version() < 15:
 		sp.run('sudo spctl --enable --label "Developer ID"', shell=True, stdout=sp.PIPE)
 
 
 def require_approval_for_signed_apps():
-	sp.run(['sudo', '/usr/libexec/ApplicationFirewall/socketfilterfw', '--setallowsigned', 'off'], stdout=sp.PIPE)
-	sp.run(['sudo', '/usr/libexec/ApplicationFirewall/socketfilterfw', '--setallowsignedapp', 'off'], stdout=sp.PIPE)
+	sp.run(["sudo", "/usr/libexec/ApplicationFirewall/socketfilterfw", "--setallowsigned", "off"], stdout=sp.PIPE)
+	sp.run(["sudo", "/usr/libexec/ApplicationFirewall/socketfilterfw", "--setallowsignedapp", "off"], stdout=sp.PIPE)
 
 
 def disable_captive_portal():
-	sp.run(['sudo', 'defaults', 'write', '/Library/Preferences/SystemConfiguration/com.apple.captive.control', 'Active', '-bool', 'false'], stdout=sp.PIPE)
+	sp.run(
+		[
+			"sudo",
+			"defaults",
+			"write",
+			"/Library/Preferences/SystemConfiguration/com.apple.captive.control",
+			"Active",
+			"-bool",
+			"false",
+		],
+		stdout=sp.PIPE,
+	)
 
 
 def enable_automatic_updates():
 	# softwareupdated owns the checking switch and can drop its key, so use its own command.
-	sp.run(['sudo', 'softwareupdate', '--schedule', 'on'], stdout=sp.PIPE)
+	sp.run(["sudo", "softwareupdate", "--schedule", "on"], stdout=sp.PIPE)
 	# --schedule only turns on checking; these also download and install.
-	for key in ['AutomaticDownload', 'AutomaticallyInstallMacOSUpdates', 'CriticalUpdateInstall', 'ConfigDataInstall']:
-		sp.run(['sudo', 'defaults', 'write', '/Library/Preferences/com.apple.SoftwareUpdate', key, '-bool', 'true'], stdout=sp.PIPE)
-	sp.run(['sudo', 'defaults', 'write', '/Library/Preferences/com.apple.commerce', 'AutoUpdate', '-bool', 'true'], stdout=sp.PIPE)
+	for key in ["AutomaticDownload", "AutomaticallyInstallMacOSUpdates", "CriticalUpdateInstall", "ConfigDataInstall"]:
+		sp.run(
+			["sudo", "defaults", "write", "/Library/Preferences/com.apple.SoftwareUpdate", key, "-bool", "true"],
+			stdout=sp.PIPE,
+		)
+	sp.run(
+		["sudo", "defaults", "write", "/Library/Preferences/com.apple.commerce", "AutoUpdate", "-bool", "true"],
+		stdout=sp.PIPE,
+	)
 
 
 def clear_language_data():
-	sp.run('rm -rfv ~/Library/LanguageModeling/* ~/Library/Spelling/* ~/Library/Suggestions/*', shell=True, stdout=sp.PIPE)
+	sp.run(
+		"rm -rfv ~/Library/LanguageModeling/* ~/Library/Spelling/* ~/Library/Suggestions/*", shell=True, stdout=sp.PIPE
+	)
 
 
 def block_language_data():
-	sp.run('sudo chmod -R 000 ~/Library/LanguageModeling ~/Library/Spelling ~/Library/Suggestions', shell=True, stdout=sp.PIPE)
-	sp.run('sudo chflags -R uchg ~/Library/LanguageModeling ~/Library/Spelling ~/Library/Suggestions', shell=True, stdout=sp.PIPE)
+	sp.run(
+		"sudo chmod -R 000 ~/Library/LanguageModeling ~/Library/Spelling ~/Library/Suggestions",
+		shell=True,
+		stdout=sp.PIPE,
+	)
+	sp.run(
+		"sudo chflags -R uchg ~/Library/LanguageModeling ~/Library/Spelling ~/Library/Suggestions",
+		shell=True,
+		stdout=sp.PIPE,
+	)
 
 
 def clear_quicklook_cache():
-	sp.run(['qlmanage', '-r', 'cache'], stdout=sp.PIPE)
+	sp.run(["qlmanage", "-r", "cache"], stdout=sp.PIPE)
 
 
 def clear_downloads_history():
-	sp.run("sqlite3 ~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2 'DELETE FROM LSQuarantineEvent'", shell=True, stdout=sp.PIPE)
+	sp.run(
+		"sqlite3 ~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2 'DELETE FROM LSQuarantineEvent'",
+		shell=True,
+		stdout=sp.PIPE,
+	)
 
 
 def block_downloads_history():
-	sp.run('sudo chflags schg ~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2', shell=True, stdout=sp.PIPE)
+	sp.run(
+		"sudo chflags schg ~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2",
+		shell=True,
+		stdout=sp.PIPE,
+	)
 
 
 def clear_siri_analytics():
 	# Only the database and its two journal files, not other files that start with its name.
-	sp.run('rm -fv ~/Library/Assistant/SiriAnalytics.db ~/Library/Assistant/SiriAnalytics.db-wal ~/Library/Assistant/SiriAnalytics.db-shm', shell=True, stdout=sp.PIPE)
+	sp.run(
+		"rm -fv ~/Library/Assistant/SiriAnalytics.db ~/Library/Assistant/SiriAnalytics.db-wal ~/Library/Assistant/SiriAnalytics.db-shm",
+		shell=True,
+		stdout=sp.PIPE,
+	)
 
 
 def lock_screen_immediately():
 	# macOS no longer reads the screensaver askForPassword preferences. sysadminctl asks
 	# for the login password, so its output stays visible.
-	sp.run(['sysadminctl', '-screenLock', 'immediate', '-password', '-'])
+	sp.run(["sysadminctl", "-screenLock", "immediate", "-password", "-"])
 	# sysadminctl can exit 0 without changing anything, for example without the password.
-	status = sp.run(['sysadminctl', '-screenLock', 'status'], stdout=sp.PIPE, stderr=sp.STDOUT, text=True).stdout
-	if 'immediate' not in status:
+	status = sp.run(["sysadminctl", "-screenLock", "status"], stdout=sp.PIPE, stderr=sp.STDOUT, text=True).stdout
+	if "immediate" not in status:
 		not_applied.append("Lock screen immediately. Run: sysadminctl -screenLock immediate -password -")
 
 
 def show_file_extensions():
-	sp.run(['defaults', 'write', 'NSGlobalDomain', 'AppleShowAllExtensions', '-bool', 'true'], stdout=sp.PIPE)
+	sp.run(["defaults", "write", "NSGlobalDomain", "AppleShowAllExtensions", "-bool", "true"], stdout=sp.PIPE)
 
 
 def disable_cloud_saving():
-	sp.run(['defaults', 'write', 'NSGlobalDomain', 'NSDocumentSaveNewDocumentsToCloud', '-bool', 'false'], stdout=sp.PIPE)
+	sp.run(
+		["defaults", "write", "NSGlobalDomain", "NSDocumentSaveNewDocumentsToCloud", "-bool", "false"], stdout=sp.PIPE
+	)
 
 
 def show_hidden_files():
-	sp.run(['defaults', 'write', 'com.apple.finder', 'AppleShowAllFiles', '-boolean', 'true'], stdout=sp.PIPE)
+	sp.run(["defaults", "write", "com.apple.finder", "AppleShowAllFiles", "-boolean", "true"], stdout=sp.PIPE)
 
 
 def disable_printer_sharing():
-	sp.run(['cupsctl', '--no-share-printers'], stdout=sp.PIPE)
+	sp.run(["cupsctl", "--no-share-printers"], stdout=sp.PIPE)
 
 
 def restart_finder():
-	sp.run(['killAll', 'Finder'], stdout=sp.PIPE)
+	sp.run(["killAll", "Finder"], stdout=sp.PIPE)
 
 
 def splash_intro():
 	wordmark = (
-	      "\n .d8888b.  888                                      888               888      888 \n" +
-	      "d88P  Y88b 888                                      888               888      888 \n" +
-	      "Y88b.      888                                      888               888      888 \n" +
-	      " \"Y888b.   888888 888d888 .d88b.  88888b.   .d88b.  88888b.   .d88b.  888  .d88888  \n" +
-	      "    \"Y88b. 888    888P\"  d88\"\"88b 888 \"88b d88P\"88b 888 \"88b d88\"\"88b 888 d88\" 888  \n" +
-	      "      \"888 888    888    888  888 888  888 888  888 888  888 888  888 888 888  888  \n" +
-	      "Y88b  d88P Y88b.  888    Y88..88P 888  888 Y88b 888 888  888 Y88..88P 888 Y88b 888  \n" +
-	      " \"Y8888P\"   \"Y888 888     `Y88P\'  888  888  `Y88888 888  888  `Y88P\'  888  `Y88888  \n" +
-	      "                                                888 \n" +
-	      "                                           Y8b d88P \n" +
-	      "                                            \"Y88P\n")
+		"\n .d8888b.  888                                      888               888      888 \n"
+		+ "d88P  Y88b 888                                      888               888      888 \n"
+		+ "Y88b.      888                                      888               888      888 \n"
+		+ ' "Y888b.   888888 888d888 .d88b.  88888b.   .d88b.  88888b.   .d88b.  888  .d88888  \n'
+		+ '    "Y88b. 888    888P"  d88""88b 888 "88b d88P"88b 888 "88b d88""88b 888 d88" 888  \n'
+		+ '      "888 888    888    888  888 888  888 888  888 888  888 888  888 888 888  888  \n'
+		+ "Y88b  d88P Y88b.  888    Y88..88P 888  888 Y88b 888 888  888 Y88..88P 888 Y88b 888  \n"
+		+ ' "Y8888P"   "Y888 888     `Y88P\'  888  888  `Y88888 888  888  `Y88P\'  888  `Y88888  \n'
+		+ "                                                888 \n"
+		+ "                                           Y8b d88P \n"
+		+ '                                            "Y88P\n'
+	)
 	if get_terminal_size().columns >= 112:
-		wordmark_lines = wordmark.strip('\n').splitlines()
+		wordmark_lines = wordmark.strip("\n").splitlines()
 		for row, castle_line in enumerate(Constants.TERMINAL_CASTLE.splitlines()):
-			text = wordmark_lines[row - 4] if 4 <= row < 4 + len(wordmark_lines) else ''
-			print(castle_line + '    ' + Fore.GREEN + Style.BRIGHT + text + Style.RESET_ALL)
+			text = wordmark_lines[row - 4] if 4 <= row < 4 + len(wordmark_lines) else ""
+			print(castle_line + "    " + Fore.GREEN + Style.BRIGHT + text + Style.RESET_ALL)
 		print()
 	else:
 		print(Constants.TERMINAL_CASTLE)
@@ -228,14 +274,16 @@ def splash_intro():
 # I have prayed to the sudo gods many times.
 # Proceed at your own risk.
 
+
 def firewall_config():
 	"""Firewall configuration options."""
 
 	print_section_header("FIREWALL", Fore.BLUE)
 
-	if prompt_yes_no(top_line="-> Turn on firewall?",
-	                 bottom_line="This helps protect your Mac from being attacked over the internet."):
-
+	if prompt_yes_no(
+		top_line="-> Turn on firewall?",
+		bottom_line="This helps protect your Mac from being attacked over the internet.",
+	):
 		print_confirmation("Enabling firewall...")
 
 		# If sudo password incorrect, abort and return from firewall config.
@@ -246,29 +294,34 @@ def firewall_config():
 		enable_firewall()
 
 		# Logging
-		if prompt_yes_no(top_line="-> Turn on logging?",
-		                 bottom_line="If there IS an infection, logs are useful for determining the source."):
+		if prompt_yes_no(
+			top_line="-> Turn on logging?",
+			bottom_line="If there IS an infection, logs are useful for determining the source.",
+		):
 			print_confirmation("Enabling logging...")
 			enable_firewall_logging()
 
 		# Stealth Mode
-		if prompt_yes_no(top_line="-> Turn on stealth mode?",
-		                 bottom_line="Your Mac will not respond to ICMP ping requests or connection attempts from closed TCP and UDP networks."):
+		if prompt_yes_no(
+			top_line="-> Turn on stealth mode?",
+			bottom_line="Your Mac will not respond to ICMP ping requests or connection attempts from closed TCP and UDP networks.",
+		):
 			print_confirmation("Enabling stealth mode...")
 			enable_stealth_mode()
 
 		# Remote login
-		if not prompt_yes_no(top_line="-> Do you use SSH?",
-						 bottom_line="If no, remote login will be turned off."):
+		if not prompt_yes_no(top_line="-> Do you use SSH?", bottom_line="If no, remote login will be turned off."):
 			print_confirmation("Disabling ssh daemon...")
 			# systemsetup -setremotelogin needs Full Disk Access on macOS 14 and later; launchctl does not.
-			disable_service('com.openssh.sshd')
+			disable_service("com.openssh.sshd")
 
 		# Apache server
-		if not prompt_yes_no(top_line="-> Do you want Apache to autostart?",
-							 bottom_line="Apache is a web server. If you are unfamiliar with it, disable it."):
+		if not prompt_yes_no(
+			top_line="-> Do you want Apache to autostart?",
+			bottom_line="Apache is a web server. If you are unfamiliar with it, disable it.",
+		):
 			print_confirmation("Disabling httpd...")
-			disable_service('org.apache.httpd')
+			disable_service("org.apache.httpd")
 
 		print_confirmation("Resetting firewall to finalize changes...")
 		reload_firewall()
@@ -280,26 +333,34 @@ def system_protection_config():
 	print_section_header("GENERAL SYSTEM PROTECTION", Fore.BLUE)
 
 	# Enable Gatekeeper
-	if prompt_yes_no(top_line="-> Enable Gatekeeper?",
-	                 bottom_line="Defend against malware by enforcing code signing and verifying downloaded applications before letting them to run."):
+	if prompt_yes_no(
+		top_line="-> Enable Gatekeeper?",
+		bottom_line="Defend against malware by enforcing code signing and verifying downloaded applications before letting them to run.",
+	):
 		print_confirmation("Enabling Gatekeeper...")
 		enable_gatekeeper()
 
 	# Disable automatic software whitelisting
-	if prompt_yes_no(top_line="-> Prevent automatic software whitelisting?",
-	                 bottom_line="Both built-in and downloaded software will require user approval for whitelisting."):
+	if prompt_yes_no(
+		top_line="-> Prevent automatic software whitelisting?",
+		bottom_line="Both built-in and downloaded software will require user approval for whitelisting.",
+	):
 		print_confirmation("Preventing automatic whitelisting...")
 		require_approval_for_signed_apps()
 
 	# Captive Portal
-	if prompt_yes_no(top_line="-> Disable Captive Portal Assistant and force login through browser on untrusted networks?",
-	                 bottom_line="Captive Portal could be triggered and direct you to a malicious site WITHOUT any user interaction."):
+	if prompt_yes_no(
+		top_line="-> Disable Captive Portal Assistant and force login through browser on untrusted networks?",
+		bottom_line="Captive Portal could be triggered and direct you to a malicious site WITHOUT any user interaction.",
+	):
 		print_confirmation("Disabling Captive Portal Assistant...")
 		disable_captive_portal()
 
 	# Automatic updates
-	if prompt_yes_no(top_line="-> Turn on automatic software updates?",
-	                 bottom_line="macOS, security and App Store updates install on their own. Your Mac may restart to finish."):
+	if prompt_yes_no(
+		top_line="-> Turn on automatic software updates?",
+		bottom_line="macOS, security and App Store updates install on their own. Your Mac may restart to finish.",
+	):
 		print_confirmation("Turning on automatic software updates...")
 		enable_automatic_updates()
 
@@ -313,8 +374,10 @@ def metadata_storage_config():
 	# Language Modeling Data
 	###
 
-	if prompt_yes_no(top_line="-> Clear language modeling metadata?",
-	                 bottom_line="This includes user spelling, typing and suggestion data."):
+	if prompt_yes_no(
+		top_line="-> Clear language modeling metadata?",
+		bottom_line="This includes user spelling, typing and suggestion data.",
+	):
 		print_confirmation("Removing language modeling data...")
 		clear_language_data()
 
@@ -326,8 +389,9 @@ def metadata_storage_config():
 	# QuickLook and Quarantine Data
 	###
 
-	if prompt_yes_no(top_line="-> Clear QuickLook metadata?",
-	                 bottom_line="This resets the Quick Look thumbnail cache."):
+	if prompt_yes_no(
+		top_line="-> Clear QuickLook metadata?", bottom_line="This resets the Quick Look thumbnail cache."
+	):
 		print_confirmation("Removing QuickLook metadata...")
 		clear_quicklook_cache()
 
@@ -357,31 +421,39 @@ def user_safety_config():
 
 	print_section_header("USER SAFETY", Fore.BLUE)
 
-	if prompt_yes_no(top_line="-> Lock Mac as soon as screen saver starts?",
-	                 bottom_line="If your screen is black or on screensaver mode, you'll be prompted for a password to login every time."):
+	if prompt_yes_no(
+		top_line="-> Lock Mac as soon as screen saver starts?",
+		bottom_line="If your screen is black or on screensaver mode, you'll be prompted for a password to login every time.",
+	):
 		print_confirmation("Configuring account lock on screensaver...")
 		lock_screen_immediately()
 
-	if prompt_yes_no(top_line="-> Display all file extensions?",
-	                 bottom_line="This prevents malware from disguising itself as another file type."):
+	if prompt_yes_no(
+		top_line="-> Display all file extensions?",
+		bottom_line="This prevents malware from disguising itself as another file type.",
+	):
 		print_confirmation("Configuring display of all file extensions...")
 		show_file_extensions()
 
-	if prompt_yes_no(top_line="-> Disable saving to the cloud by default?",
-	                 bottom_line="This prevents sensitive documents from being unintentionally stored on the cloud."):
+	if prompt_yes_no(
+		top_line="-> Disable saving to the cloud by default?",
+		bottom_line="This prevents sensitive documents from being unintentionally stored on the cloud.",
+	):
 		print_confirmation("Disabling cloud saving by default...")
 		disable_cloud_saving()
 
-	if prompt_yes_no(top_line="-> Show hidden files in Finder?",
-	                 bottom_line="This lets you see all files on the system without having to use the terminal."):
+	if prompt_yes_no(
+		top_line="-> Show hidden files in Finder?",
+		bottom_line="This lets you see all files on the system without having to use the terminal.",
+	):
 		print_confirmation("Displaying hidden files in Finder...")
 		show_hidden_files()
 
-	if prompt_yes_no(top_line="-> Disable printer sharing?",
-	                 bottom_line="Offers redundancy in case the Firewall was not configured."):
+	if prompt_yes_no(
+		top_line="-> Disable printer sharing?", bottom_line="Offers redundancy in case the Firewall was not configured."
+	):
 		print_confirmation("Disabling printer sharing...")
 		disable_printer_sharing()
-
 
 	# Reset finder after messing with it.
 	print_confirmation("Resetting Finder to finalize changes...")
@@ -391,18 +463,27 @@ def user_safety_config():
 def final_configuration():
 	print_section_header("FINAL CONFIGURATION STEPS", Fore.BLUE)
 
-	print(Fore.RED + Style.BRIGHT + "WARNING: Secure Configuration not complete! At a minimum, a full restart is necessary." + Style.RESET_ALL)
+	print(
+		Fore.RED
+		+ Style.BRIGHT
+		+ "WARNING: Secure Configuration not complete! At a minimum, a full restart is necessary."
+		+ Style.RESET_ALL
+	)
 	print(Fore.YELLOW + Style.BRIGHT + "\nNEXT STEPS...\n")
 	print("1. Fully disable Siri: https://apple.stackexchange.com/a/258981")
 	print("2. Enable FileVault. (Check if it's enabled by running `$ fdesetup status`)")
 	print("3. Make sure everything in the Settings > Sharing menu is disabled if you're not using it.")
-	print("4. For the most secure configuration, check out Objective-See's Free OSX Security Tools: https://objective-see.com/products.html")
-	print("\nIf you have any suggestions for stronghold, open an issue at: https://github.com/alichtman/stronghold/issues/new" + Style.RESET_ALL)
+	print(
+		"4. For the most secure configuration, check out Objective-See's Free OSX Security Tools: https://objective-see.com/products.html"
+	)
+	print(
+		"\nIf you have any suggestions for stronghold, open an issue at: https://github.com/alichtman/stronghold/issues/new"
+		+ Style.RESET_ALL
+	)
 	if not_applied:
 		print(Fore.RED + Style.BRIGHT + "\nNOT APPLIED:\n" + "\n".join(not_applied) + Style.RESET_ALL)
 		sys.exit(1)
 	sys.exit()
-
 
 
 def lockdown_procedure():
@@ -444,8 +525,8 @@ def lockdown_procedure():
 	# DAEMONS
 	####
 
-	disable_service('com.openssh.sshd')
-	disable_service('org.apache.httpd')
+	disable_service("com.openssh.sshd")
+	disable_service("org.apache.httpd")
 
 	####
 	# USER SAFETY
@@ -465,11 +546,12 @@ def lockdown_procedure():
 
 
 # Click custom help
-CONTEXT_SETTINGS = dict(help_option_names=['-h', '-help'])
+CONTEXT_SETTINGS = dict(help_option_names=["-h", "-help"])
+
 
 @click.command(context_settings=CONTEXT_SETTINGS)
-@click.option('-lockdown', is_flag=True, default=False, help="Set secure configuration without user interaction.")
-@click.option('-v', is_flag=True, default=False, help='Display version and author information and exit.')
+@click.option("-lockdown", is_flag=True, default=False, help="Set secure configuration without user interaction.")
+@click.option("-v", is_flag=True, default=False, help="Display version and author information and exit.")
 def cli(lockdown, v):
 	"""Securely configure your Mac.
 
@@ -477,9 +559,9 @@ def cli(lockdown, v):
 
 	# Print author and version information and exit
 	if v:
-		print('stronghold v{0} by {1} -> Github: {2}'.format(version(Constants.PROJECT_NAME),
-		                                                     Constants.AUTHOR_FULL_NAME,
-		                                                     Constants.AUTHOR_GITHUB,))
+		print(
+			f"stronghold v{version(Constants.PROJECT_NAME)} by {Constants.AUTHOR_FULL_NAME} -> Github: {Constants.AUTHOR_GITHUB}"
+		)
 		sys.exit()
 
 	# Lockdown
@@ -494,4 +576,3 @@ def cli(lockdown, v):
 		metadata_storage_config()
 		user_safety_config()
 		final_configuration()
-
