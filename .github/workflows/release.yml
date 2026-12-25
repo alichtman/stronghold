@@ -68,3 +68,25 @@ jobs:
           gh release view "$TAG" > /dev/null 2>&1 ||
             gh release create "$TAG" --verify-tag --title "stronghold $TAG" --generate-notes
           gh release upload "$TAG" dist/* --clobber
+      # Commits made through the API are signed by GitHub, which main requires.
+      - name: Add the release notes to CHANGELOG.md on main
+        run: |
+          gh api "repos/$GH_REPO/contents/CHANGELOG.md?ref=main" > file.json
+          jq -r .content file.json | base64 -d > old.md
+          if grep -qF "## [$TAG]" old.md; then
+            echo "CHANGELOG.md already has $TAG."
+            exit 0
+          fi
+          gh release view "$TAG" --json body,url > release.json
+          {
+            head -n 2 old.md
+            echo "## [$TAG]($(jq -r .url release.json)) ($(date -u +%F))"
+            echo
+            jq -r .body release.json | tr -d '\r' | sed 's/^## /### /'
+            echo
+            tail -n +3 old.md
+          } > new.md
+          base64 < new.md | tr -d '\n' > new.b64
+          jq -n --rawfile content new.b64 --arg sha "$(jq -r .sha file.json)" --arg message "Add $TAG to the changelog" \
+            '{$message, $content, $sha, branch: "main"}' |
+            gh api -X PUT "repos/$GH_REPO/contents/CHANGELOG.md" --input - --jq .commit.html_url
