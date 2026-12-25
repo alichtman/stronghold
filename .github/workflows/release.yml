@@ -1,0 +1,72 @@
+name: Release
+# Run from the Actions tab. Releases the version in pyproject.toml, so bump that on main first.
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: release
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # Includes tags.
+      - uses: astral-sh/setup-uv@v10.4.2
+      - id: version
+        name: Check that this version can be released
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Run this workflow from main."
+            exit 1
+          fi
+          tag="v$(uv version --short --color never)"
+          if commit="$(git rev-parse --quiet --verify "refs/tags/$tag^{commit}")" && [ "$commit" != "$GITHUB_SHA" ]; then
+            echo "::error::$tag already exists on another commit. Bump the version in pyproject.toml."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write  # Trusted publishing, so no PyPI token is stored.
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
+
+  github-release:
+    needs: [build, pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Create the tag and release if needed, and attach the packages
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "stronghold $TAG" --generate-notes
+          gh release upload "$TAG" dist/* --clobber
