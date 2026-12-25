@@ -45,3 +45,13 @@ Donations = "https://www.patreon.com/alichtman"
 
 [tool.uv.build-backend]
 module-root = ""
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.format]
+indent-style = "tab"
+
+[tool.ruff.lint]
+# Pyflakes, pycodestyle errors, import order, likely bugs, outdated syntax and needless complexity.
+select = ["F", "E4", "E7", "E9", "I", "B", "UP", "SIM"]
